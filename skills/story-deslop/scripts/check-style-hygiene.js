@@ -115,6 +115,15 @@ function locate(text, offset) {
   };
 }
 
+function resolveInputPath(inputPath) {
+  const resolved = path.resolve(inputPath);
+  const base = process.cwd();
+  if (resolved !== base && !resolved.startsWith(base + path.sep)) {
+    throw new Error(`input path escapes working directory: ${inputPath}`);
+  }
+  return resolved;
+}
+
 function findStyleFile(inputPath, explicitStyle) {
   if (explicitStyle) {
     const resolved = path.resolve(explicitStyle);
@@ -122,7 +131,7 @@ function findStyleFile(inputPath, explicitStyle) {
     return resolved;
   }
   if (inputPath === '-') return null;
-  let directory = path.dirname(path.resolve(inputPath));
+  let directory = path.dirname(resolveInputPath(inputPath));
   while (true) {
     const candidate = path.join(directory, '设定', '文风.md');
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
@@ -134,7 +143,7 @@ function findStyleFile(inputPath, explicitStyle) {
 
 function loadWhitelist(inputPath) {
   if (inputPath === '-') return { path: null, entries: [] };
-  let directory = path.dirname(path.resolve(inputPath));
+  let directory = path.dirname(resolveInputPath(inputPath));
   while (true) {
     const candidate = path.join(directory, '.style-hygiene-whitelist');
     if (fs.existsSync(candidate)) {
@@ -298,7 +307,7 @@ function scan(text, policy, whitelistEntries = []) {
 
 function readInput(inputPath) {
   if (inputPath === '-') return fs.readFileSync(0, 'utf8');
-  return fs.readFileSync(path.resolve(inputPath), 'utf8');
+  return fs.readFileSync(resolveInputPath(inputPath), 'utf8');
 }
 
 function main(argv) {
